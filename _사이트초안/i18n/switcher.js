@@ -8,9 +8,9 @@
   const current = document.getElementById('language-current');
   const icon = document.getElementById('language-icon');
   const options = [...(menu?.querySelectorAll('[data-lang]') || [])];
-  if (!pack || !control || !trigger || !menu || !current || !icon || options.length !== 8) return;
-  const nativeLabels = { ko: '한국어', en: 'English', ja: '日本語', 'zh-CN': '简体中文', 'zh-TW': '繁體中文', es: 'Español', fr: 'Français', ar: 'العربية' };
-  const languages = ['ko', 'en', 'ja', 'zh-CN', 'zh-TW', 'es', 'fr', 'ar'];
+  if (!pack || !control || !trigger || !menu || !current || !icon || options.length !== 9) return;
+  const nativeLabels = { ko: '한국어', en: 'English', ja: '日本語', 'zh-CN': '简体中文', 'zh-TW': '繁體中文', es: 'Español', de: 'Deutsch', fr: 'Français', ar: 'العربية' };
+  const languages = ['ko', 'en', 'zh-CN', 'zh-TW', 'ja', 'es', 'de', 'fr', 'ar'];
   const keyIndex = new Map(pack.ko.map((text, index) => [text, index]));
   const originalTitle = document.title;
   const description = document.querySelector('meta[name="description"]');
@@ -74,6 +74,7 @@
     if (lower.startsWith('ja')) return 'ja';
     if (lower.startsWith('en')) return 'en';
     if (lower.startsWith('es')) return 'es';
+    if (lower.startsWith('de')) return 'de';
     if (lower.startsWith('fr')) return 'fr';
     if (lower.startsWith('ar')) return 'ar';
     if (lower.startsWith('ko')) return 'ko';
