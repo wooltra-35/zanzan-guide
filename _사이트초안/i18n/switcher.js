@@ -8,9 +8,9 @@
   const current = document.getElementById('language-current');
   const icon = document.getElementById('language-icon');
   const options = [...(menu?.querySelectorAll('[data-lang]') || [])];
-  if (!pack || !control || !trigger || !menu || !current || !icon || options.length !== 4) return;
-  const nativeLabels = { ko: '한국어', en: 'English', ja: '日本語', 'zh-CN': '简体中文' };
-  const languages = ['ko', 'en', 'ja', 'zh-CN'];
+  if (!pack || !control || !trigger || !menu || !current || !icon || options.length !== 5) return;
+  const nativeLabels = { ko: '한국어', en: 'English', ja: '日本語', 'zh-CN': '简体中文', es: 'Español' };
+  const languages = ['ko', 'en', 'ja', 'zh-CN', 'es'];
   const keyIndex = new Map(pack.ko.map((text, index) => [text, index]));
   const originalTitle = document.title;
   const description = document.querySelector('meta[name="description"]');
@@ -72,6 +72,7 @@
     if (lower.startsWith('zh')) return 'zh-CN';
     if (lower.startsWith('ja')) return 'ja';
     if (lower.startsWith('en')) return 'en';
+    if (lower.startsWith('es')) return 'es';
     if (lower.startsWith('ko')) return 'ko';
     return null;
   }).find(Boolean);
