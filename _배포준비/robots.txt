@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://zanzan-guide.fromy.kr/sitemap.xml
