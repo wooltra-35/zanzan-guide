@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-LANGUAGES = ("ko", "en", "ja", "zh-CN", "es")
+LANGUAGES = ("ko", "en", "ja", "zh-CN", "es", "ar")
 strings = {}
 for language in LANGUAGES:
     path = ROOT / f"{language}.json"

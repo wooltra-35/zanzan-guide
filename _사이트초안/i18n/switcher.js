@@ -8,9 +8,9 @@
   const current = document.getElementById('language-current');
   const icon = document.getElementById('language-icon');
   const options = [...(menu?.querySelectorAll('[data-lang]') || [])];
-  if (!pack || !control || !trigger || !menu || !current || !icon || options.length !== 5) return;
-  const nativeLabels = { ko: '한국어', en: 'English', ja: '日本語', 'zh-CN': '简体中文', es: 'Español' };
-  const languages = ['ko', 'en', 'ja', 'zh-CN', 'es'];
+  if (!pack || !control || !trigger || !menu || !current || !icon || options.length !== 6) return;
+  const nativeLabels = { ko: '한국어', en: 'English', ja: '日本語', 'zh-CN': '简体中文', es: 'Español', ar: 'العربية' };
+  const languages = ['ko', 'en', 'ja', 'zh-CN', 'es', 'ar'];
   const keyIndex = new Map(pack.ko.map((text, index) => [text, index]));
   const originalTitle = document.title;
   const description = document.querySelector('meta[name="description"]');
@@ -50,6 +50,7 @@
     document.title = textFor(originalTitle, language);
     if (description) description.content = textFor(originalDescription, language);
     document.documentElement.lang = language;
+    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
     current.textContent = nativeLabels[language];
     icon.setAttribute('src', `images/language-${language}.svg`);
     options.forEach(option => option.setAttribute('aria-pressed', String(option.dataset.lang === language)));
@@ -73,6 +74,7 @@
     if (lower.startsWith('ja')) return 'ja';
     if (lower.startsWith('en')) return 'en';
     if (lower.startsWith('es')) return 'es';
+    if (lower.startsWith('ar')) return 'ar';
     if (lower.startsWith('ko')) return 'ko';
     return null;
   }).find(Boolean);
