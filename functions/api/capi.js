@@ -1,7 +1,7 @@
 export async function onRequestPost(context) {
   const { request, env } = context;
   const token = env.META_CAPI_TOKEN;
-  const pixelId = env.META_PIXEL_ID || "1873812590475744";
+  const pixelId = env.META_PIXEL_ID || "1714192053597498";
   if (!token) {
     return new Response(JSON.stringify({ ok: true, skipped: "META_CAPI_TOKEN not set" }), {
       status: 200,
