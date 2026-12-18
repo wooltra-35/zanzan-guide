@@ -292,6 +292,9 @@ fbq('track', 'PageView');
 <script>(()=>{
 const eid=()=>"zz_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
 const gc=n=>{const m=document.cookie.match(new RegExp("(?:^|; )"+n+"=([^;]*)"));return m?decodeURIComponent(m[1]):undefined;};
+const tq=new URLSearchParams(location.search).get("test_event_code");
+if(tq){try{sessionStorage.setItem("zz_test_event_code",tq);}catch(_){}}
+const tc=()=>{let v=tq;if(!v){try{v=sessionStorage.getItem("zz_test_event_code");}catch(_){}}return v||undefined;};
 const send=(ev,data,custom)=>{
   const id=eid();
   if(window.fbq){
@@ -299,10 +302,9 @@ const send=(ev,data,custom)=>{
     else fbq("track",ev,data||{},{eventID:id});
   }
   try{
-    navigator.sendBeacon("/api/capi",new Blob([JSON.stringify({
-      event_name:ev,event_id:id,event_source_url:location.href,
-      fbp:gc("_fbp"),fbc:gc("_fbc"),custom_data:data||{}
-    })],{type:"application/json"}));
+    const payload={event_name:ev,event_id:id,event_source_url:location.href,fbp:gc("_fbp"),fbc:gc("_fbc"),custom_data:data||{}};
+    const code=tc();if(code)payload.test_event_code=code;
+    navigator.sendBeacon("/api/capi",new Blob([JSON.stringify(payload)],{type:"application/json"}));
   }catch(_){}
 };
 window.__zzTrack=send;

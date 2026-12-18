@@ -10,6 +10,7 @@ export async function onRequestPost(context) {
   }
   try {
     const body = await request.json();
+    const testEventCode = typeof body?.test_event_code === "string" ? body.test_event_code.trim() : "";
     const cookies = Object.fromEntries(
       (request.headers.get("cookie") || "").split(";").map((s) => {
         const i = s.indexOf("=");
@@ -34,6 +35,7 @@ export async function onRequestPost(context) {
         },
       ],
     };
+    if (testEventCode) payload.test_event_code = testEventCode;
     const res = await fetch(`https://graph.facebook.com/v21.0/${pixelId}/events?access_token=${encodeURIComponent(token)}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
