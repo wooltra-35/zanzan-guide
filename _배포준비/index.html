@@ -269,7 +269,7 @@ document.addEventListener("click",e=>{
   if(!a)return;
   const h=a.getAttribute("href")||"";
   if(h.includes("wa.me/")){send("Contact",{content_name:"WhatsApp 호스트 문의"});return;}
-  if(a.closest("#walk")){send("ViewContent",{content_name:a.textContent.trim(),content_category:"로컬가이드",content_type:"product"});return;}
+  if(a.closest("#local")){send("ViewContent",{content_name:a.textContent.trim(),content_category:"로컬가이드",content_type:"product"});return;}
   if(a.closest("#reviews")){send("ViewContent",{content_name:a.textContent.trim(),content_category:"게스트후기",content_type:"product"});return;}
 });
 const marks=new Set();
