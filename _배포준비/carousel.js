@@ -5,11 +5,11 @@
   const prev = document.querySelector('.carousel-prev');
   const next = document.querySelector('.carousel-next');
   const progress = document.querySelector('.rail-progress-fill');
-  if (!rail || !prev || !next) return;
+  if (!rail) return;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function refresh() {
-    prev.disabled = rail.scrollLeft < 2;
-    next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2;
+    if (prev) prev.disabled = rail.scrollLeft < 2;
+    if (next) next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2;
     const max = Math.max(0, rail.scrollWidth - rail.clientWidth);
     const count = rail.querySelectorAll('.social-tile').length;
     if (progress && count) progress.style.width = `${(100 / count) + (100 - 100 / count) * (max ? rail.scrollLeft / max : 1)}%`;
@@ -20,8 +20,8 @@
     const gap = parseFloat(getComputedStyle(rail).gap) || 0;
     rail.scrollBy({ left: direction * (tile.getBoundingClientRect().width + gap), behavior: reducedMotion.matches ? 'instant' : 'smooth' });
   }
-  prev.addEventListener('click', () => move(-1));
-  next.addEventListener('click', () => move(1));
+  if (prev) prev.addEventListener('click', () => move(-1));
+  if (next) next.addEventListener('click', () => move(1));
   rail.addEventListener('scroll', refresh, { passive: true });
   window.addEventListener('resize', refresh);
   refresh();
