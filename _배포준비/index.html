@@ -247,5 +247,37 @@ fbq('track', 'PageView');
 <script src="reading.js" defer></script>
 <script>(()=>{const k="zanzan-guide-theme",r=document.documentElement,m=window.matchMedia("(prefers-color-scheme: dark)");function cur(){const s=localStorage.getItem(k);return (s==="dark"||s==="light")?s:(m.matches?"dark":"light");}function apply(t){r.setAttribute("data-theme",t);const b=document.getElementById("theme-toggle");if(b){b.textContent=t==="dark"?"☀️":"🌙";b.setAttribute("aria-label",t==="dark"?"라이트 모드로 전환":"다크 모드로 전환");}}const saved=localStorage.getItem(k);if(saved==="dark"||saved==="light")r.setAttribute("data-theme",saved);document.addEventListener("DOMContentLoaded",()=>{apply(cur());const b=document.getElementById("theme-toggle");if(b)b.addEventListener("click",()=>{const n=cur()==="dark"?"light":"dark";localStorage.setItem(k,n);apply(n);});});})();</script>
 <div id="projector-modal" class="proj-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="projector-modal-title"><div class="proj-dialog"><button type="button" class="proj-close" id="close-projector-modal" aria-label="닫기">×</button><h3 id="projector-modal-title">잔1 빔프로젝터 설치 방법</h3><p>장비는 큰방 오디오 컴포넌트 아래 바구니에 있습니다. 안방을 기준으로 한 설치 순서예요.</p><ol><li>거치대를 연결합니다.</li><li>거실 멀티탭을 이용해 전원을 연결합니다.</li><li>HDMI–USB-C 또는 HDMI–HDMI 케이블로 프로젝터와 기기를 연결합니다.</li><li>프로젝터 오른쪽 전원 버튼과 상단 전원 아이콘 버튼을 확인해 켭니다.</li></ol><small>구형 장비라 화질이 좋지 않을 수 있습니다. 아이패드나 노트북 등 연결할 기기를 가져와 주세요. HDMI–HDMI 케이블은 준비되어 있으나 기기별 USB-C 어댑터·케이블은 직접 확인해주세요. 다이닝 공간 벽 등 원하는 위치에도 설치할 수 있습니다.</small></div></div><script>(()=>{const m=document.getElementById("projector-modal");if(!m)return;const open=()=>{m.hidden=false;m.classList.add("is-open");document.body.style.overflow="hidden";};const close=()=>{m.classList.remove("is-open");m.hidden=true;document.body.style.overflow="";};document.addEventListener("click",e=>{if(e.target.closest("#open-projector-modal")){open();return;}if(e.target.closest("#close-projector-modal")||e.target===m){close();}});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&m.classList.contains("is-open"))close();});})();</script>
+<script>(()=>{
+const eid=()=>"zz_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
+const gc=n=>{const m=document.cookie.match(new RegExp("(?:^|; )"+n+"=([^;]*)"));return m?decodeURIComponent(m[1]):undefined;};
+const send=(ev,data,custom)=>{
+  const id=eid();
+  if(window.fbq){
+    if(custom)fbq("trackCustom",ev,data||{},{eventID:id});
+    else fbq("track",ev,data||{},{eventID:id});
+  }
+  try{
+    navigator.sendBeacon("/api/capi",new Blob([JSON.stringify({
+      event_name:ev,event_id:id,event_source_url:location.href,
+      fbp:gc("_fbp"),fbc:gc("_fbc"),custom_data:data||{}
+    })],{type:"application/json"}));
+  }catch(_){}
+};
+window.__zzTrack=send;
+document.addEventListener("click",e=>{
+  const a=e.target.closest("a");
+  if(!a)return;
+  const h=a.getAttribute("href")||"";
+  if(h.includes("wa.me/")){send("Contact",{content_name:"WhatsApp 호스트 문의"});return;}
+  if(a.closest("#walk")){send("ViewContent",{content_name:a.textContent.trim(),content_category:"로컬가이드",content_type:"product"});return;}
+  if(a.closest("#reviews")){send("ViewContent",{content_name:a.textContent.trim(),content_category:"게스트후기",content_type:"product"});return;}
+});
+const marks=new Set();
+window.addEventListener("scroll",()=>{
+  const doc=document.documentElement;
+  const pct=((window.scrollY+window.innerHeight)/Math.max(1,doc.scrollHeight))*100;
+  [50,75].forEach(p=>{if(pct>=p&&!marks.has(p)){marks.add(p);send("ScrollDepth",{percent:p},true);}});
+},{passive:true});
+})();</script>
 </body>
 </html>
