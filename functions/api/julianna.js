@@ -1,0 +1,463 @@
+// Julianna memorial free-stay event board, backed by the existing ZZ_HITS KV.
+//
+//   GET    /api/julianna  -> public list (masked names, never any contact data)
+//   POST   /api/julianna  -> create an entry
+//                            {action:"verify", id, code} unlocks one entry for editing
+//   PUT    /api/julianna  -> update an entry after checking the 4-digit code
+//   DELETE /api/julianna  -> delete an entry after checking the 4-digit code
+//
+// KV keys live under "julianna:entry:<id>" only, so the visitor counter keys
+// ("total", "day:YYYY-MM-DD") can never collide with event data.
+
+const PREFIX = "julianna:entry:";
+const MAX_BODY_BYTES = 16 * 1024;
+const NAME_MAX = 30;
+const MESSAGE_MIN = 2;
+const MESSAGE_MAX = 800;
+const ROOMS = new Set(["zan1", "zan2", "any"]);
+const STAY_TYPES = new Set(["stayed", "not_stayed"]);
+const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+const FAIL_WINDOW_MS = 10 * 60 * 1000;
+const FAIL_LIMIT = 6;
+const CREATE_WINDOW_MS = 60 * 60 * 1000;
+const CREATE_LIMIT = 10;
+const MAX_LIST_KEYS = 1000;
+
+// Best-effort, per-isolate throttles (no extra KV writes on failed attempts).
+const failures = new Map();
+const creations = new Map();
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
+}
+
+function kvMissing() {
+  return json(
+    { ok: false, error: "kv_unbound", message: "지금은 참여를 저장할 수 없습니다. 잠시 후 다시 시도해 주세요." },
+    503,
+  );
+}
+
+function serverError() {
+  return json(
+    { ok: false, error: "server_error", message: "일시적인 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." },
+    500,
+  );
+}
+
+function tooManyAttempts() {
+  return json(
+    { ok: false, error: "too_many_attempts", message: "시도 횟수가 많아 잠시 잠겨 있습니다. 10분 후에 다시 시도해 주세요." },
+    429,
+  );
+}
+
+function tooManyCreations() {
+  return json(
+    { ok: false, error: "too_many_requests", message: "짧은 시간에 참여가 많았습니다. 잠시 후 다시 시도해 주세요." },
+    429,
+  );
+}
+
+// Names containing angle brackets are rejected here; every stored string is
+// HTML-escaped on the page before it is placed into markup.
+function cleanLine(value, max) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u001F\u007F]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
+function cleanMessage(value) {
+  return String(value ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function isCode(value) {
+  return /^\d{4}$/.test(String(value ?? "").trim());
+}
+
+function isId(value) {
+  return /^[a-zA-Z0-9-]{1,64}$/.test(String(value ?? "").trim());
+}
+
+function kstYear() {
+  return new Date(Date.now() + KST_OFFSET_MS).getUTCFullYear();
+}
+
+function validateEntry(data) {
+  const name = cleanLine(data.name, NAME_MAX + 1);
+  if (!name) return { error: { field: "name", message: "이름을 적어 주세요." } };
+  if ([...name].length > NAME_MAX) {
+    return { error: { field: "name", message: `이름은 ${NAME_MAX}자 이내로 적어 주세요.` } };
+  }
+  if (/[<>]/.test(name)) {
+    return { error: { field: "name", message: "이름에는 < 또는 > 문자를 사용할 수 없습니다." } };
+  }
+
+  const stayType = String(data.stayType ?? "");
+  if (!STAY_TYPES.has(stayType)) {
+    return { error: { field: "stay", message: "숙박 여부를 선택해 주세요." } };
+  }
+
+  let stayPeriod = "";
+  if (stayType === "stayed") {
+    stayPeriod = String(data.stayPeriod ?? "").trim();
+    const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(stayPeriod);
+    if (!match) return { error: { field: "stay", message: "숙박하신 연도와 달을 선택해 주세요." } };
+    const year = Number(match[1]);
+    if (year < 2000 || year > kstYear()) {
+      return { error: { field: "stay", message: "숙박하신 연도를 다시 확인해 주세요." } };
+    }
+  }
+
+  const room = String(data.room ?? "");
+  if (!ROOMS.has(room)) {
+    return { error: { field: "room", message: "희망 객실을 선택해 주세요." } };
+  }
+
+  const message = cleanMessage(data.message);
+  const length = [...message].length;
+  if (!message) {
+    return { error: { field: "message", message: "어머님과 함께 잔잔을 방문하고 싶은 이유를 적어 주세요." } };
+  }
+  if (length < MESSAGE_MIN) {
+    return { error: { field: "message", message: "마음을 조금 더 적어 주세요." } };
+  }
+  if (length > MESSAGE_MAX) {
+    return { error: { field: "message", message: `참여글은 ${MESSAGE_MAX}자 이내로 적어 주세요.` } };
+  }
+
+  return { value: { name, stayType, stayPeriod, room, message } };
+}
+
+// 김수현 -> 김*현, 김수 -> 김*, 네 글자 이상 -> 첫 글자 + * + 끝 글자
+function maskName(name) {
+  const chars = [...String(name ?? "").trim()];
+  const length = chars.length;
+  if (length === 0) return "";
+  if (length === 1) return `${chars[0]}*`;
+  if (length === 2) return `${chars[0]}*`;
+  if (length === 3) return `${chars[0]}*${chars[2]}`;
+  return `${chars[0]}${"*".repeat(Math.min(length - 2, 3))}${chars[length - 1]}`;
+}
+
+function toHex(buffer) {
+  return [...new Uint8Array(buffer)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function randomHex(bytes = 16) {
+  const array = new Uint8Array(bytes);
+  crypto.getRandomValues(array);
+  return [...array].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashCode(code, salt) {
+  const data = new TextEncoder().encode(`julianna:${salt}:${String(code ?? "").trim()}`);
+  return toHex(await crypto.subtle.digest("SHA-256", data));
+}
+
+function timingSafeEqual(left, right) {
+  const a = String(left ?? "");
+  const b = String(right ?? "");
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+// Never includes codeSalt / codeHash / raw contact digits.
+function publicEntry(entry) {
+  return {
+    id: entry.id,
+    name: maskName(entry.name),
+    stayType: entry.stayType,
+    stayPeriod: entry.stayType === "stayed" ? entry.stayPeriod : "",
+    room: entry.room,
+    message: entry.message,
+    createdAt: entry.createdAt,
+    updatedAt: entry.updatedAt,
+  };
+}
+
+// Returned only after the owner's 4-digit code has been verified.
+function editableEntry(entry) {
+  return {
+    id: entry.id,
+    name: entry.name,
+    stayType: entry.stayType,
+    stayPeriod: entry.stayType === "stayed" ? entry.stayPeriod : "",
+    room: entry.room,
+    message: entry.message,
+    createdAt: entry.createdAt,
+    updatedAt: entry.updatedAt,
+  };
+}
+
+async function readJson(request) {
+  const declared = Number(request.headers.get("content-length") || 0);
+  if (declared && declared > MAX_BODY_BYTES) {
+    return { error: "too_large", status: 413, message: "요청이 너무 큽니다." };
+  }
+  let text;
+  try {
+    text = await request.text();
+  } catch (e) {
+    return { error: "bad_request", status: 400, message: "요청을 읽지 못했습니다." };
+  }
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+    return { error: "too_large", status: 413, message: "요청이 너무 큽니다." };
+  }
+  if (!text.trim()) {
+    return { error: "bad_request", status: 400, message: "요청 내용이 비어 있습니다." };
+  }
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch (e) {
+    return { error: "bad_json", status: 400, message: "요청 형식을 읽지 못했습니다." };
+  }
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    return { error: "bad_json", status: 400, message: "요청 형식을 읽지 못했습니다." };
+  }
+  return { data };
+}
+
+function clientIp(request) {
+  return request.headers.get("cf-connecting-ip") || "unknown";
+}
+
+function throttleKey(context, id) {
+  return `${clientIp(context.request)}:${id}`;
+}
+
+function isThrottled(key) {
+  const record = failures.get(key);
+  if (!record) return false;
+  if (record.until <= Date.now()) {
+    failures.delete(key);
+    return false;
+  }
+  return record.count >= FAIL_LIMIT;
+}
+
+function noteFailure(key) {
+  const now = Date.now();
+  const record = failures.get(key);
+  if (!record || record.until <= now) failures.set(key, { count: 1, until: now + FAIL_WINDOW_MS });
+  else record.count += 1;
+  if (failures.size > 5000) {
+    for (const [entryKey, value] of failures) {
+      if (value.until <= now) failures.delete(entryKey);
+    }
+  }
+}
+
+function allowCreation(ip) {
+  const now = Date.now();
+  const record = creations.get(ip);
+  if (!record || record.until <= now) {
+    creations.set(ip, { count: 1, until: now + CREATE_WINDOW_MS });
+    if (creations.size > 5000) {
+      for (const [entryKey, value] of creations) {
+        if (value.until <= now) creations.delete(entryKey);
+      }
+    }
+    return true;
+  }
+  if (record.count >= CREATE_LIMIT) return false;
+  record.count += 1;
+  return true;
+}
+
+async function listEntries(kv) {
+  const keys = [];
+  let cursor;
+  do {
+    const page = await kv.list({ prefix: PREFIX, cursor });
+    keys.push(...page.keys);
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor && keys.length < MAX_LIST_KEYS);
+
+  const values = await Promise.all(
+    keys.slice(0, MAX_LIST_KEYS).map((key) => kv.get(key.name, "json").catch(() => null)),
+  );
+  return values.filter((entry) => entry && typeof entry === "object" && typeof entry.id === "string");
+}
+
+async function loadEntry(kv, id) {
+  const entry = await kv.get(PREFIX + id, "json");
+  if (!entry || typeof entry !== "object" || entry.id !== id) return null;
+  return entry;
+}
+
+export async function onRequestGet(context) {
+  const kv = context.env?.ZZ_HITS;
+  if (!kv) return kvMissing();
+  try {
+    const entries = await listEntries(kv);
+    entries.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+    const list = entries.map(publicEntry);
+    return json({ ok: true, count: list.length, entries: list });
+  } catch (e) {
+    return serverError();
+  }
+}
+
+export async function onRequestPost(context) {
+  const kv = context.env?.ZZ_HITS;
+  if (!kv) return kvMissing();
+  const parsed = await readJson(context.request);
+  if (parsed.error) return json({ ok: false, error: parsed.error, message: parsed.message }, parsed.status);
+  const data = parsed.data;
+
+  // Unlock one entry for editing after the owner enters the 4-digit code.
+  if (data.action === "verify") {
+    const id = String(data.id ?? "").trim();
+    const code = String(data.code ?? "").trim();
+    if (!isId(id)) {
+      return json({ ok: false, error: "not_found", message: "글을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다." }, 404);
+    }
+    if (!isCode(code)) {
+      return json({ ok: false, error: "invalid_code", message: "연락처 뒷 4자리를 숫자 4자리로 적어 주세요." }, 400);
+    }
+    const key = throttleKey(context, id);
+    if (isThrottled(key)) return tooManyAttempts();
+    try {
+      const entry = await loadEntry(kv, id);
+      if (!entry) {
+        return json({ ok: false, error: "not_found", message: "글을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다." }, 404);
+      }
+      const hash = await hashCode(code, entry.codeSalt);
+      if (!timingSafeEqual(hash, entry.codeHash)) {
+        noteFailure(key);
+        return json({ ok: false, error: "invalid_code", message: "연락처 뒷 4자리가 일치하지 않습니다." }, 403);
+      }
+      failures.delete(key);
+      return json({ ok: true, entry: editableEntry(entry) });
+    } catch (e) {
+      return serverError();
+    }
+  }
+
+  // Create a new entry.
+  const code = String(data.code ?? "").trim();
+  if (!isCode(code)) {
+    return json({ ok: false, error: "invalid_input", field: "code", message: "연락처 뒷 4자리를 숫자 4자리로 적어 주세요." }, 400);
+  }
+  const checked = validateEntry(data);
+  if (checked.error) {
+    return json({ ok: false, error: "invalid_input", field: checked.error.field, message: checked.error.message }, 400);
+  }
+  if (!allowCreation(clientIp(context.request))) return tooManyCreations();
+
+  try {
+    const salt = randomHex(16);
+    const now = new Date().toISOString();
+    const entry = {
+      id: crypto.randomUUID(),
+      ...checked.value,
+      codeSalt: salt,
+      codeHash: await hashCode(code, salt),
+      createdAt: now,
+      updatedAt: now,
+    };
+    await kv.put(PREFIX + entry.id, JSON.stringify(entry));
+    return json({ ok: true, entry: publicEntry(entry) }, 201);
+  } catch (e) {
+    return serverError();
+  }
+}
+
+export async function onRequestPut(context) {
+  const kv = context.env?.ZZ_HITS;
+  if (!kv) return kvMissing();
+  const parsed = await readJson(context.request);
+  if (parsed.error) return json({ ok: false, error: parsed.error, message: parsed.message }, parsed.status);
+  const data = parsed.data;
+
+  const id = String(data.id ?? "").trim();
+  const code = String(data.code ?? "").trim();
+  if (!isId(id)) {
+    return json({ ok: false, error: "not_found", message: "글을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다." }, 404);
+  }
+  if (!isCode(code)) {
+    return json({ ok: false, error: "invalid_code", message: "연락처 뒷 4자리를 숫자 4자리로 적어 주세요." }, 400);
+  }
+  const checked = validateEntry(data);
+  if (checked.error) {
+    return json({ ok: false, error: "invalid_input", field: checked.error.field, message: checked.error.message }, 400);
+  }
+  const key = throttleKey(context, id);
+  if (isThrottled(key)) return tooManyAttempts();
+
+  try {
+    const entry = await loadEntry(kv, id);
+    if (!entry) {
+      return json({ ok: false, error: "not_found", message: "글을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다." }, 404);
+    }
+    const hash = await hashCode(code, entry.codeSalt);
+    if (!timingSafeEqual(hash, entry.codeHash)) {
+      noteFailure(key);
+      return json({ ok: false, error: "invalid_code", message: "연락처 뒷 4자리가 일치하지 않습니다." }, 403);
+    }
+    failures.delete(key);
+    const updated = {
+      ...entry,
+      ...checked.value,
+      updatedAt: new Date().toISOString(),
+    };
+    await kv.put(PREFIX + id, JSON.stringify(updated));
+    return json({ ok: true, entry: publicEntry(updated) });
+  } catch (e) {
+    return serverError();
+  }
+}
+
+export async function onRequestDelete(context) {
+  const kv = context.env?.ZZ_HITS;
+  if (!kv) return kvMissing();
+  const parsed = await readJson(context.request);
+  if (parsed.error) return json({ ok: false, error: parsed.error, message: parsed.message }, parsed.status);
+  const data = parsed.data;
+
+  const id = String(data.id ?? "").trim();
+  const code = String(data.code ?? "").trim();
+  if (!isId(id)) {
+    return json({ ok: false, error: "not_found", message: "글을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다." }, 404);
+  }
+  if (!isCode(code)) {
+    return json({ ok: false, error: "invalid_code", message: "연락처 뒷 4자리를 숫자 4자리로 적어 주세요." }, 400);
+  }
+  const key = throttleKey(context, id);
+  if (isThrottled(key)) return tooManyAttempts();
+
+  try {
+    const entry = await loadEntry(kv, id);
+    if (!entry) {
+      return json({ ok: false, error: "not_found", message: "글을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다." }, 404);
+    }
+    const hash = await hashCode(code, entry.codeSalt);
+    if (!timingSafeEqual(hash, entry.codeHash)) {
+      noteFailure(key);
+      return json({ ok: false, error: "invalid_code", message: "연락처 뒷 4자리가 일치하지 않습니다." }, 403);
+    }
+    failures.delete(key);
+    await kv.delete(PREFIX + id);
+    return json({ ok: true, id });
+  } catch (e) {
+    return serverError();
+  }
+}
