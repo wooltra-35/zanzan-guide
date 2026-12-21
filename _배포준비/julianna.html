@@ -28,7 +28,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@500;600;700&display=swap" rel="stylesheet" />
   <script>(function(){try{var saved=localStorage.getItem("zanzan-guide-theme");if(saved==="dark"||saved==="light")document.documentElement.setAttribute("data-theme",saved);}catch(_){}})();</script>
   <style>
-    :root{--paper:#f7f7f2;--white:#fff;--ink:#18334a;--muted:#536674;--line:#d9e2e4;--blue:#0000c8;--pale:#eeeeff;--sand:#eee9df;--warm:#9a5a1c;--max:1120px}
+    :root{--paper:#f7f7f2;--white:#fff;--ink:#18334a;--muted:#536674;--line:#d9e2e4;--blue:#0000c8;--pale:#eeeeff;--sand:#eee9df;--warm:#9a5a1c;--max:1120px;color-scheme:light}
     *{box-sizing:border-box}
     html{scroll-behavior:smooth}
     body{margin:0;background:var(--paper);color:var(--ink);font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.65;word-break:keep-all;overflow-wrap:break-word}
@@ -68,8 +68,8 @@
 
     /* Sections */
     .section{padding:64px 0;border-top:1px solid var(--line)}
-    .section-head{display:grid;grid-template-columns:260px 1fr;gap:30px;align-items:start;margin-bottom:28px}
-    .section h2{font-family:Georgia,"Noto Serif KR",serif;font-size:clamp(29px,3.4vw,42px);line-height:1.3;margin:0;font-weight:500;letter-spacing:-.04em}
+    .section-head{display:grid;grid-template-columns:minmax(0,360px) 1fr;gap:30px;align-items:start;margin-bottom:28px}
+    .section h2{font-family:Georgia,"Noto Serif KR",serif;font-size:clamp(28px,3.2vw,40px);line-height:1.3;margin:0;font-weight:500;letter-spacing:-.04em}
     .section-head p{margin:0;color:var(--muted);max-width:680px}
 
     /* Rooms */
@@ -99,7 +99,7 @@
     .field{display:grid;gap:8px;border:0;padding:0;margin:0;min-width:0}
     .field>label,.field>legend{padding:0;font-weight:600;font-size:15px;line-height:1.4}
     .req{color:var(--blue);margin-left:2px}
-    .field-row{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .field-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
     input[type="text"],select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:48px;transition:border-color .15s}
     input[type="text"]:focus,select:focus,textarea:focus{border-color:var(--blue)}
     select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 14px) 21px;background-size:6px 6px,6px 6px;background-repeat:no-repeat;padding-right:38px}
@@ -181,8 +181,8 @@
     .share-toast.is-visible{opacity:1;visibility:visible;transform:translate(-50%,0)}
 
     /* Dark theme (same palette as the guest guide). */
-    :root[data-theme="dark"]{--paper:#101720;--white:#18222e;--ink:#edf2f7;--muted:#9fb0c0;--line:#283546;--blue:#7ea6ff;--pale:#1a2842;--sand:#151e29;--warm:#ffcf8a}
-    @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#101720;--white:#18222e;--ink:#edf2f7;--muted:#9fb0c0;--line:#283546;--blue:#7ea6ff;--pale:#1a2842;--sand:#151e29;--warm:#ffcf8a}}
+    :root[data-theme="dark"]{--paper:#101720;--white:#18222e;--ink:#edf2f7;--muted:#9fb0c0;--line:#283546;--blue:#7ea6ff;--pale:#1a2842;--sand:#151e29;--warm:#ffcf8a;color-scheme:dark}
+    @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#101720;--white:#18222e;--ink:#edf2f7;--muted:#9fb0c0;--line:#283546;--blue:#7ea6ff;--pale:#1a2842;--sand:#151e29;--warm:#ffcf8a;color-scheme:dark}}
     :root[data-theme="dark"] select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%)}
     :root[data-theme="dark"] .form-status.is-error{background:#3a1d1c;color:#ffb4ab;border-color:#6b2b27}
     :root[data-theme="dark"] .link-btn.danger:hover{color:#ffb4ab;background:#3a1d1c}
