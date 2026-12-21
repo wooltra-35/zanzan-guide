@@ -25,8 +25,8 @@
     if (keyIndex.has(key)) textNodes.push({ node, original, key });
   }
   const attributes = [];
-  document.querySelectorAll('[alt], [aria-label]').forEach(element => {
-    for (const attribute of ['alt', 'aria-label']) {
+  document.querySelectorAll('[alt], [aria-label], [title]').forEach(element => {
+    for (const attribute of ['alt', 'aria-label', 'title']) {
       if (element.hasAttribute(attribute)) {
         attributes.push({ element, attribute, original: element.getAttribute(attribute) });
       }
