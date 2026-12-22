@@ -100,8 +100,8 @@
     .field>label,.field>legend{padding:0;font-weight:600;font-size:15px;line-height:1.4}
     .req{color:var(--blue);margin-left:2px}
     .field-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
-    input[type="text"],select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:48px;transition:border-color .15s}
-    input[type="text"]:focus,select:focus,textarea:focus{border-color:var(--blue)}
+    input[type="text"],input[type="date"],select,textarea{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-height:48px;transition:border-color .15s}
+    input[type="text"]:focus,input[type="date"]:focus,select:focus,textarea:focus{border-color:var(--blue)}
     select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 14px) 21px;background-size:6px 6px,6px 6px;background-repeat:no-repeat;padding-right:38px}
     textarea{resize:vertical;min-height:160px;line-height:1.7}
     .hint{margin:0;color:var(--muted);font-size:13px;line-height:1.55}
@@ -109,9 +109,11 @@
     .check{display:flex;align-items:center;gap:10px;min-height:50px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--white);cursor:pointer;font-weight:500;font-size:15px}
     .check input{width:20px;height:20px;accent-color:var(--blue);flex:none;margin:0}
     .check:has(input:checked){border-color:var(--blue);background:var(--pale)}
-    .stay-when{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:2px 2px 4px}
+    .stay-when{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;padding:6px 4px 4px}
     .stay-when[hidden]{display:none}
-    .stay-when label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+    .stay-when .field{gap:6px;align-content:start}
+    .stay-when .field>label{font-size:14px}
+    .stay-when .stay-privacy{grid-column:1/-1;margin:0}
     .room-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
     .room-option{position:relative;display:flex;align-items:center;justify-content:center;min-height:52px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--white);cursor:pointer;font-weight:600;font-size:15px;text-align:center}
     .room-option input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
@@ -144,7 +146,6 @@
     .badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.35}
     .badge-stay{background:var(--pale);color:var(--blue)}
     .badge-new{background:var(--sand);color:var(--ink)}
-    .badge-period{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
     .entry-room{font-size:12.5px;color:var(--muted)}
     .entry-date{margin-left:auto;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
     .entry-msg{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;line-height:1.78;font-size:15.5px}
@@ -255,8 +256,8 @@
             <div class="floor-caption"><span class="eyebrow">ZAN 1 · FIRST FLOOR</span><h3>잔1 · 1층</h3></div>
           </div>
           <div class="jj-room-top"><span class="jj-gift">1팀 무료</span><span class="entry-room">희망 객실 · 1층 잔1</span></div>
-          <p class="jj-capacity">어머니 포함 2명</p>
-          <p class="jj-room-note">어머니를 모시고 두 분이 함께 머무는 1층 객실입니다. 거실과 다이닝, 큰방이 이어지는 독채 공간이에요.</p>
+          <p class="jj-capacity">어머니 외 3명</p>
+          <p class="jj-room-note">어머니를 모시고 함께 오시는 세 분까지, 총 4명이 머무는 1층 객실입니다. 거실과 다이닝, 큰방이 이어지는 독채 공간이에요.</p>
         </article>
         <article class="floor">
           <div class="floor-visual">
@@ -264,8 +265,8 @@
             <div class="floor-caption"><span class="eyebrow">ZAN 2 · SECOND FLOOR</span><h3>잔2 · 2층</h3></div>
           </div>
           <div class="jj-room-top"><span class="jj-gift">1팀 무료</span><span class="entry-room">희망 객실 · 2층 잔2</span></div>
-          <p class="jj-capacity">어머니 + @</p>
-          <p class="jj-room-note">어머니와 함께 오시는 한 분(@)이 머무는 2층 객실입니다. 발코니의 자쿠지에서 천천히 쉬어 가세요.</p>
+          <p class="jj-capacity">어머니 외 2명</p>
+          <p class="jj-room-note">어머니와 함께 오시는 두 분까지, 총 3명이 머무는 2층 객실입니다. 발코니의 자쿠지에서 천천히 쉬어 가세요.</p>
         </article>
       </div>
       <p class="notice">희망 객실은 참여 글을 남길 때 선택해 주세요. 원하시는 객실이 정해져 있지 않다면 ‘무관’을 골라 주셔도 됩니다.</p>
@@ -282,7 +283,7 @@
         <div class="rule"><strong>선정 안내</strong><p>선정되신 두 팀께 개별 연락드리며, 당일 숙박이 어려우실 경우 다음 분께 이관됩니다.</p></div>
         <div class="rule"><strong>무료 숙박일</strong><p>다음 무료 숙박일은 <span data-jj="stay">2027년 11월 3일 (수)</span>입니다. 모집은 <span data-jj="deadline">2027년 10월 3일 (일)</span>까지입니다.</p></div>
         <div class="rule"><strong>다녀가신 분도, 처음이신 분도</strong><p>잔잔에 숙박하셨던 분은 그때의 기억과 함께, 아직 숙박 전이신 분은 첫 인사와 함께 편히 참여해 주세요.</p></div>
-        <div class="rule"><strong>공개되는 내용</strong><p>게시판에는 이름을 가린 형태와 희망 객실, 숙박 여부, 남겨 주신 마음만 보여 드립니다. 연락처 뒷 4자리는 공개되지 않습니다.</p></div>
+        <div class="rule"><strong>공개되는 내용</strong><p>게시판에는 이름을 가린 형태와 희망 객실, 숙박 여부, 남겨 주신 마음만 보여 드립니다. 연락처 뒷 4자리와 체크인 날짜·예약자 성함은 공개되지 않습니다.</p></div>
       </div>
     </div>
   </section>
@@ -310,8 +311,15 @@
           <div class="check-list">
             <label class="check"><input type="checkbox" id="f-stayed"><span>잔잔에 숙박했어요</span></label>
             <div class="stay-when" id="f-stay-when" hidden>
-              <div><label for="f-year">숙박한 해</label><select id="f-year" disabled><option value="">선택</option></select></div>
-              <div><label for="f-month">숙박한 달</label><select id="f-month" disabled><option value="">선택</option></select></div>
+              <div class="field">
+                <label for="f-stay-date">체크인(숙박) 날짜 <span class="req">*</span></label>
+                <input id="f-stay-date" type="date" min="2000-01-01" disabled>
+              </div>
+              <div class="field">
+                <label for="f-booker">예약자 성함 <span class="req">*</span></label>
+                <input id="f-booker" type="text" maxlength="40" autocomplete="off" placeholder="에어비앤비·스테이폴리오 예약자명 — 본인과 같으면 동일하게 입력" disabled>
+              </div>
+              <p class="hint stay-privacy">체크인 날짜와 예약자 성함은 선정 시 예약 내역 확인용으로만 비공개 저장되며, 게시판에는 공개되지 않습니다.</p>
             </div>
             <label class="check"><input type="checkbox" id="f-not-stayed"><span>아직 숙박 전이에요 (미숙박)</span></label>
           </div>
@@ -388,8 +396,15 @@
         <div class="check-list">
           <label class="check"><input type="checkbox" id="e-stayed"><span>잔잔에 숙박했어요</span></label>
           <div class="stay-when" id="e-stay-when" hidden>
-            <div><label for="e-year">숙박한 해</label><select id="e-year" disabled><option value="">선택</option></select></div>
-            <div><label for="e-month">숙박한 달</label><select id="e-month" disabled><option value="">선택</option></select></div>
+            <div class="field">
+              <label for="e-stay-date">체크인(숙박) 날짜 <span class="req">*</span></label>
+              <input id="e-stay-date" type="date" min="2000-01-01" disabled>
+            </div>
+            <div class="field">
+              <label for="e-booker">예약자 성함 <span class="req">*</span></label>
+              <input id="e-booker" type="text" maxlength="40" autocomplete="off" placeholder="에어비앤비·스테이폴리오 예약자명 — 본인과 같으면 동일하게 입력" disabled>
+            </div>
+            <p class="hint stay-privacy">체크인 날짜와 예약자 성함은 선정 시 예약 내역 확인용으로만 비공개 저장되며, 게시판에는 공개되지 않습니다.</p>
           </div>
           <label class="check"><input type="checkbox" id="e-not-stayed"><span>아직 숙박 전이에요 (미숙박)</span></label>
         </div>
@@ -548,26 +563,12 @@
   $$('[data-jj="deadline"]').forEach((el) => { el.textContent = deadlineText; });
   $$('[data-jj="stay"]').forEach((el) => { el.textContent = stayText; });
 
-  /* ---- Year / month selects (from 2020 through the current KST year) ---- */
-  function populateYearMonth(yearSelect, monthSelect) {
-    if (!yearSelect || !monthSelect) return;
-    const thisYear = kstNow().getUTCFullYear();
-    const firstYear = Math.min(2020, thisYear);
-    for (let year = thisYear; year >= firstYear; year -= 1) {
-      const option = document.createElement('option');
-      option.value = String(year);
-      option.textContent = `${year}년`;
-      yearSelect.appendChild(option);
-    }
-    for (let month = 1; month <= 12; month += 1) {
-      const option = document.createElement('option');
-      option.value = String(month).padStart(2, '0');
-      option.textContent = `${month}월`;
-      monthSelect.appendChild(option);
-    }
-  }
-  populateYearMonth($('#f-year'), $('#f-month'));
-  populateYearMonth($('#e-year'), $('#e-month'));
+  /* ---- Stay date input bounds (date picker max = today, KST) ---- */
+  function kstToday() { return new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, 10); }
+  ['#f-stay-date', '#e-stay-date'].forEach((selector) => {
+    const input = $(selector);
+    if (input) input.max = kstToday();
+  });
 
   /* ---- Shared form helpers ---- */
   function escapeHtml(value) {
@@ -583,16 +584,25 @@
     const day = String(kst.getUTCDate()).padStart(2, '0');
     return `${kst.getUTCFullYear()}.${month}.${day}`;
   }
-  function formatPeriod(period) {
-    return /^\d{4}-\d{2}$/.test(period || '') ? period.replace('-', '.') : '';
+  function isValidStayDate(value) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    if (year < 2000) return false;
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return false;
+    return value <= kstToday();
   }
   function readValues(parts) {
     const stayType = parts.stayed ? 'stayed' : (parts.notStayed ? 'not_stayed' : '');
-    const stayPeriod = stayType === 'stayed' && parts.year && parts.month ? `${parts.year}-${parts.month}` : '';
+    const stayed = stayType === 'stayed';
     return {
       name: String(parts.name || '').trim(),
       stayType,
-      stayPeriod,
+      stayDate: stayed ? String(parts.stayDate || '').trim() : '',
+      bookerName: stayed ? String(parts.booker || '').trim() : '',
       room: parts.room || '',
       message: String(parts.message || '').replace(/\r\n?/g, '\n').trim(),
     };
@@ -603,7 +613,13 @@
     if ([...values.name].length > 30) return { field: 'name', message: '이름은 30자 이내로 적어 주세요.' };
     if (/[<>]/.test(values.name)) return { field: 'name', message: '이름에는 < 또는 > 문자를 사용할 수 없습니다.' };
     if (!values.stayType) return { field: 'stay', message: '숙박 여부를 선택해 주세요.' };
-    if (values.stayType === 'stayed' && !values.stayPeriod) return { field: 'stay', message: '숙박하신 연도와 달을 선택해 주세요.' };
+    if (values.stayType === 'stayed') {
+      if (!values.stayDate) return { field: 'stayDate', message: '체크인(숙박) 날짜를 선택해 주세요.' };
+      if (!isValidStayDate(values.stayDate)) return { field: 'stayDate', message: '체크인 날짜를 다시 확인해 주세요. 오늘 이후 날짜는 선택할 수 없습니다.' };
+      if (!values.bookerName) return { field: 'bookerName', message: '예약자 성함을 적어 주세요.' };
+      if ([...values.bookerName].length > 40) return { field: 'bookerName', message: '예약자 성함은 40자 이내로 적어 주세요.' };
+      if (/[<>]/.test(values.bookerName)) return { field: 'bookerName', message: '예약자 성함에는 < 또는 > 문자를 사용할 수 없습니다.' };
+    }
     if (!['zan1', 'zan2', 'any'].includes(values.room)) return { field: 'room', message: '희망 객실을 선택해 주세요.' };
     if (!values.message) return { field: 'message', message: '어머님과 함께 잔잔을 방문하고 싶은 이유를 적어 주세요.' };
     if ([...values.message].length < 2) return { field: 'message', message: '마음을 조금 더 적어 주세요.' };
@@ -618,6 +634,8 @@
   const stayedBox = $('#f-stayed');
   const notStayedBox = $('#f-not-stayed');
   const stayWhen = $('#f-stay-when');
+  const stayDateInput = $('#f-stay-date');
+  const bookerInput = $('#f-booker');
   const nameInput = $('#f-name');
   const codeInput = $('#f-code');
   const messageInput = $('#f-message');
@@ -626,8 +644,8 @@
   function syncCreateStay() {
     const on = stayedBox.checked;
     stayWhen.hidden = !on;
-    $$('select', stayWhen).forEach((select) => { select.disabled = !on; });
-    if (!on) { $('#f-year').value = ''; $('#f-month').value = ''; }
+    $$('input', stayWhen).forEach((input) => { input.disabled = !on; });
+    if (!on) { stayDateInput.value = ''; bookerInput.value = ''; }
   }
   stayedBox.addEventListener('change', () => { if (stayedBox.checked) notStayedBox.checked = false; syncCreateStay(); });
   notStayedBox.addEventListener('change', () => { if (notStayedBox.checked) stayedBox.checked = false; syncCreateStay(); });
@@ -651,7 +669,7 @@
     formStatus.className = 'form-status';
   }
   function focusProblem(field) {
-    const map = { name: nameInput, code: codeInput, stay: stayedBox, room: $('input[name="f-room"]'), message: messageInput };
+    const map = { name: nameInput, code: codeInput, stay: stayedBox, stayDate: stayDateInput, bookerName: bookerInput, room: $('input[name="f-room"]'), message: messageInput };
     const target = map[field];
     if (target && typeof target.focus === 'function') target.focus();
   }
@@ -665,8 +683,8 @@
       name: nameInput.value,
       stayed: stayedBox.checked,
       notStayed: notStayedBox.checked,
-      year: $('#f-year').value,
-      month: $('#f-month').value,
+      stayDate: stayDateInput.value,
+      booker: bookerInput.value,
       room: ($('input[name="f-room"]:checked') || {}).value || '',
       message: messageInput.value,
     });
@@ -710,13 +728,12 @@
 
   function entryCard(entry) {
     const stayed = entry.stayType === 'stayed';
-    const period = stayed ? formatPeriod(entry.stayPeriod) : '';
     const created = formatDay(entry.createdAt);
     const updatedMs = Date.parse(entry.updatedAt || '');
     const createdMs = Date.parse(entry.createdAt || '');
     const edited = Number.isFinite(updatedMs) && Number.isFinite(createdMs) && (updatedMs - createdMs > 60000);
     const stayBadge = stayed
-      ? `<span class="badge badge-stay">숙박 게스트</span>${period ? `<span class="badge-period">${escapeHtml(period)}</span>` : ''}`
+      ? '<span class="badge badge-stay">숙박 게스트</span>'
       : '<span class="badge badge-new">미숙박</span>';
     return `<article class="entry" data-id="${escapeHtml(entry.id)}">
       <div class="entry-head">
@@ -781,8 +798,8 @@
   const eStayed = $('#e-stayed');
   const eNotStayed = $('#e-not-stayed');
   const eStayWhen = $('#e-stay-when');
-  const eYear = $('#e-year');
-  const eMonth = $('#e-month');
+  const eStayDate = $('#e-stay-date');
+  const eBooker = $('#e-booker');
   const eCount = $('#e-count');
   const state = { mode: null, id: null, code: null, entry: null };
 
@@ -812,8 +829,8 @@
   function syncEditStay() {
     const on = eStayed.checked;
     eStayWhen.hidden = !on;
-    $$('select', eStayWhen).forEach((select) => { select.disabled = !on; });
-    if (!on) { eYear.value = ''; eMonth.value = ''; }
+    $$('input', eStayWhen).forEach((input) => { input.disabled = !on; });
+    if (!on) { eStayDate.value = ''; eBooker.value = ''; }
   }
   eStayed.addEventListener('change', () => { if (eStayed.checked) eNotStayed.checked = false; syncEditStay(); });
   eNotStayed.addEventListener('change', () => { if (eNotStayed.checked) eStayed.checked = false; syncEditStay(); });
@@ -835,12 +852,8 @@
     const stayed = entry.stayType === 'stayed';
     eStayed.checked = stayed;
     eNotStayed.checked = !stayed;
-    if (stayed && /^\d{4}-\d{2}$/.test(entry.stayPeriod || '')) {
-      eYear.value = entry.stayPeriod.slice(0, 4);
-      eMonth.value = entry.stayPeriod.slice(5, 7);
-    } else {
-      eYear.value = ''; eMonth.value = '';
-    }
+    eStayDate.value = stayed && /^\d{4}-\d{2}-\d{2}$/.test(entry.stayDate || '') ? entry.stayDate : '';
+    eBooker.value = stayed ? (entry.bookerName || '') : '';
     $$('input[name="e-room"]').forEach((radio) => { radio.checked = radio.value === (entry.room || 'any'); });
     if (!$('input[name="e-room"]:checked')) $('input[name="e-room"][value="any"]').checked = true;
     syncEditStay();
@@ -907,8 +920,8 @@
       name: eName.value,
       stayed: eStayed.checked,
       notStayed: eNotStayed.checked,
-      year: eYear.value,
-      month: eMonth.value,
+      stayDate: eStayDate.value,
+      booker: eBooker.value,
       room: ($('input[name="e-room"]:checked') || {}).value || '',
       message: eMessage.value,
     });

@@ -1,6 +1,7 @@
 // Julianna memorial free-stay event board, backed by the existing ZZ_HITS KV.
 //
-//   GET    /api/julianna  -> public list (masked names, never any contact data)
+//   GET    /api/julianna  -> public list (masked names, never any contact data;
+//                            stayDate / bookerName are never returned publicly)
 //   POST   /api/julianna  -> create an entry
 //                            {action:"verify", id, code} unlocks one entry for editing
 //   PUT    /api/julianna  -> update an entry after checking the 4-digit code
@@ -8,10 +9,16 @@
 //
 // KV keys live under "julianna:entry:<id>" only, so the visitor counter keys
 // ("total", "day:YYYY-MM-DD") can never collide with event data.
+//
+// stayDate (YYYY-MM-DD) and bookerName are collected only for stay guests and
+// stay in KV for the host to cross-check against booking records at selection
+// time. They are returned only in the owner-verified editableEntry(), never in
+// publicEntry().
 
 const PREFIX = "julianna:entry:";
 const MAX_BODY_BYTES = 16 * 1024;
 const NAME_MAX = 30;
+const BOOKER_MAX = 40;
 const MESSAGE_MIN = 2;
 const MESSAGE_MAX = 800;
 const ROOMS = new Set(["zan1", "zan2", "any"]);
@@ -93,8 +100,20 @@ function isId(value) {
   return /^[a-zA-Z0-9-]{1,64}$/.test(String(value ?? "").trim());
 }
 
-function kstYear() {
-  return new Date(Date.now() + KST_OFFSET_MS).getUTCFullYear();
+function kstToday() {
+  return new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+// Real calendar date in YYYY-MM-DD form, from 2000 onward.
+function isStayDate(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? ""));
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 2000) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 function validateEntry(data) {
@@ -107,19 +126,37 @@ function validateEntry(data) {
     return { error: { field: "name", message: "이름에는 < 또는 > 문자를 사용할 수 없습니다." } };
   }
 
-  const stayType = String(data.stayType ?? "");
+  // "guest" is accepted as an alias of the canonical "stayed" value.
+  let stayType = String(data.stayType ?? "").trim();
+  if (stayType === "guest") stayType = "stayed";
   if (!STAY_TYPES.has(stayType)) {
     return { error: { field: "stay", message: "숙박 여부를 선택해 주세요." } };
   }
 
-  let stayPeriod = "";
+  // Stay guests must prove the stay: exact check-in date + booking name.
+  // Both stay private in KV (never in the public list).
+  let stayDate = "";
+  let bookerName = "";
   if (stayType === "stayed") {
-    stayPeriod = String(data.stayPeriod ?? "").trim();
-    const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(stayPeriod);
-    if (!match) return { error: { field: "stay", message: "숙박하신 연도와 달을 선택해 주세요." } };
-    const year = Number(match[1]);
-    if (year < 2000 || year > kstYear()) {
-      return { error: { field: "stay", message: "숙박하신 연도를 다시 확인해 주세요." } };
+    stayDate = String(data.stayDate ?? "").trim();
+    if (!stayDate) {
+      return { error: { field: "stayDate", message: "체크인(숙박) 날짜를 선택해 주세요." } };
+    }
+    if (!isStayDate(stayDate)) {
+      return { error: { field: "stayDate", message: "체크인 날짜를 YYYY-MM-DD 형식으로 다시 확인해 주세요." } };
+    }
+    if (stayDate > kstToday()) {
+      return { error: { field: "stayDate", message: "체크인 날짜는 오늘 이후로 선택할 수 없습니다." } };
+    }
+    bookerName = cleanLine(data.bookerName, BOOKER_MAX + 1);
+    if (!bookerName) {
+      return { error: { field: "bookerName", message: "예약자 성함을 적어 주세요." } };
+    }
+    if ([...bookerName].length > BOOKER_MAX) {
+      return { error: { field: "bookerName", message: `예약자 성함은 ${BOOKER_MAX}자 이내로 적어 주세요.` } };
+    }
+    if (/[<>]/.test(bookerName)) {
+      return { error: { field: "bookerName", message: "예약자 성함에는 < 또는 > 문자를 사용할 수 없습니다." } };
     }
   }
 
@@ -140,7 +177,7 @@ function validateEntry(data) {
     return { error: { field: "message", message: `참여글은 ${MESSAGE_MAX}자 이내로 적어 주세요.` } };
   }
 
-  return { value: { name, stayType, stayPeriod, room, message } };
+  return { value: { name, stayType, stayDate, bookerName, room, message } };
 }
 
 // 김수현 -> 김*현, 김수 -> 김*, 네 글자 이상 -> 첫 글자 + * + 끝 글자
@@ -178,13 +215,13 @@ function timingSafeEqual(left, right) {
   return diff === 0;
 }
 
-// Never includes codeSalt / codeHash / raw contact digits.
+// Never includes codeSalt / codeHash / raw contact digits, and never the
+// private stayDate / bookerName. The public board shows only the badge.
 function publicEntry(entry) {
   return {
     id: entry.id,
     name: maskName(entry.name),
     stayType: entry.stayType,
-    stayPeriod: entry.stayType === "stayed" ? entry.stayPeriod : "",
     room: entry.room,
     message: entry.message,
     createdAt: entry.createdAt,
@@ -194,11 +231,13 @@ function publicEntry(entry) {
 
 // Returned only after the owner's 4-digit code has been verified.
 function editableEntry(entry) {
+  const stayed = entry.stayType === "stayed";
   return {
     id: entry.id,
     name: entry.name,
     stayType: entry.stayType,
-    stayPeriod: entry.stayType === "stayed" ? entry.stayPeriod : "",
+    stayDate: stayed ? entry.stayDate || "" : "",
+    bookerName: stayed ? entry.bookerName || "" : "",
     room: entry.room,
     message: entry.message,
     createdAt: entry.createdAt,
