@@ -1,8 +1,8 @@
 // Julianna memorial free-stay event board, backed by the existing ZZ_HITS KV.
 //
 //   GET    /api/julianna  -> public list (masked names, never any contact data;
-//                            stayDate / bookerName are never returned publicly)
-//   POST   /api/julianna  -> create an entry
+//                            phone / stayDate / bookerName are never returned)
+//   POST   /api/julianna  -> create an entry (phone 10-11 digits, stored privately)
 //                            {action:"verify", id, code} unlocks one entry for editing
 //   PUT    /api/julianna  -> update an entry after checking the 4-digit code
 //   DELETE /api/julianna  -> delete an entry after checking the 4-digit code
@@ -10,10 +10,11 @@
 // KV keys live under "julianna:entry:<id>" only, so the visitor counter keys
 // ("total", "day:YYYY-MM-DD") can never collide with event data.
 //
-// stayDate (YYYY-MM-DD) and bookerName are collected only for stay guests and
-// stay in KV for the host to cross-check against booking records at selection
-// time. They are returned only in the owner-verified editableEntry(), never in
-// publicEntry().
+// Private fields kept in KV for the host only: phone (full mobile number for
+// selection/RSVP contact), stayDate (YYYY-MM-DD) and bookerName (stay guests
+// only). The edit/delete code is the phone's last 4 digits, stored only as a
+// salted SHA-256 hash. These are returned only in owner-verified
+// editableEntry(), never in publicEntry().
 
 const PREFIX = "julianna:entry:";
 const MAX_BODY_BYTES = 16 * 1024;
@@ -100,6 +101,14 @@ function isId(value) {
   return /^[a-zA-Z0-9-]{1,64}$/.test(String(value ?? "").trim());
 }
 
+function phoneDigits(value) {
+  return String(value ?? "").replace(/\D/g, "");
+}
+
+function isPhoneDigits(digits) {
+  return /^\d{10,11}$/.test(String(digits ?? ""));
+}
+
 function kstToday() {
   return new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, 10);
 }
@@ -118,7 +127,7 @@ function isStayDate(value) {
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
-function validateEntry(data) {
+function validateEntry(data, options = {}) {
   const name = cleanLine(data.name, NAME_MAX + 1);
   if (!name) return { error: { field: "name", message: "이름을 적어 주세요." } };
   if ([...name].length > NAME_MAX) {
@@ -126,6 +135,20 @@ function validateEntry(data) {
   }
   if (/[<>]/.test(name)) {
     return { error: { field: "name", message: "이름에는 < 또는 > 문자를 사용할 수 없습니다." } };
+  }
+
+  // Full mobile number for selection/RSVP contact — private in KV.
+  // On create it is required; on edit a blank value keeps the stored phone.
+  const phone = phoneDigits(data.phone);
+  if (options.requirePhone) {
+    if (!String(data.phone ?? "").trim()) {
+      return { error: { field: "phone", message: "연락처(휴대폰 번호)를 적어 주세요." } };
+    }
+    if (!isPhoneDigits(phone)) {
+      return { error: { field: "phone", message: "연락처(휴대폰 번호)를 숫자 10~11자리로 적어 주세요." } };
+    }
+  } else if (phone && !isPhoneDigits(phone)) {
+    return { error: { field: "phone", message: "연락처(휴대폰 번호)를 숫자 10~11자리로 적어 주세요." } };
   }
 
   // "guest" is accepted as an alias of the canonical "stayed" value.
@@ -179,7 +202,7 @@ function validateEntry(data) {
     return { error: { field: "message", message: `참여글은 ${MESSAGE_MAX}자 이내로 적어 주세요.` } };
   }
 
-  return { value: { name, stayType, stayDate, bookerName, room, message } };
+  return { value: { name, phone, stayType, stayDate, bookerName, room, message } };
 }
 
 // 김수현 -> 김*현, 김수 -> 김*, 네 글자 이상 -> 첫 글자 + * + 끝 글자
@@ -217,8 +240,9 @@ function timingSafeEqual(left, right) {
   return diff === 0;
 }
 
-// Never includes codeSalt / codeHash / raw contact digits, and never the
-// private stayDate / bookerName. The public board shows only the badge.
+// Never includes codeSalt / codeHash / phone / stayDate / bookerName /
+// privacyConsent / consentedAt or the raw name. The public board shows only
+// the masked name, badge, room, message and timestamps.
 function publicEntry(entry) {
   return {
     id: entry.id,
@@ -237,6 +261,7 @@ function editableEntry(entry) {
   return {
     id: entry.id,
     name: entry.name,
+    phone: entry.phone || "",
     stayType: entry.stayType,
     stayDate: stayed ? entry.stayDate || "" : "",
     bookerName: stayed ? entry.bookerName || "" : "",
@@ -393,14 +418,14 @@ export async function onRequestPost(context) {
     }
   }
 
-  // Create a new entry.
-  const code = String(data.code ?? "").trim();
-  if (!isCode(code)) {
-    return json({ ok: false, error: "invalid_input", field: "code", message: "연락처 뒷 4자리를 숫자 4자리로 적어 주세요." }, 400);
-  }
-  const checked = validateEntry(data);
+  // Create a new entry. The phone stays private (host contact for selection);
+  // only its last 4 digits become the hashed edit/delete code.
+  const checked = validateEntry(data, { requirePhone: true });
   if (checked.error) {
     return json({ ok: false, error: "invalid_input", field: checked.error.field, message: checked.error.message }, 400);
+  }
+  if (data.privacyConsent !== true) {
+    return json({ ok: false, error: "invalid_input", field: "privacyConsent", message: "개인정보 수집·이용에 동의해 주세요." }, 400);
   }
   if (!allowCreation(clientIp(context.request))) return tooManyCreations();
 
@@ -410,8 +435,10 @@ export async function onRequestPost(context) {
     const entry = {
       id: crypto.randomUUID(),
       ...checked.value,
+      privacyConsent: true,
+      consentedAt: now,
       codeSalt: salt,
-      codeHash: await hashCode(code, salt),
+      codeHash: await hashCode(checked.value.phone.slice(-4), salt),
       createdAt: now,
       updatedAt: now,
     };
@@ -460,6 +487,15 @@ export async function onRequestPut(context) {
       ...checked.value,
       updatedAt: new Date().toISOString(),
     };
+    if (checked.value.phone) {
+      // Phone changed (or re-entered): the edit/delete code becomes its last 4 digits.
+      const salt = randomHex(16);
+      updated.codeSalt = salt;
+      updated.codeHash = await hashCode(checked.value.phone.slice(-4), salt);
+    } else {
+      // Blank phone on edit keeps the stored phone and code.
+      updated.phone = entry.phone || "";
+    }
     await kv.put(PREFIX + id, JSON.stringify(updated));
     return json({ ok: true, entry: publicEntry(updated) });
   } catch (e) {
