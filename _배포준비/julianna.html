@@ -109,9 +109,9 @@
     .check{display:flex;align-items:center;gap:10px;min-height:50px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--white);cursor:pointer;font-weight:500;font-size:15px}
     .check input{width:20px;height:20px;accent-color:var(--blue);flex:none;margin:0}
     .check:has(input:checked){border-color:var(--blue);background:var(--pale)}
-    .consent-check{align-items:flex-start;font-weight:600}
-    .consent-check input{margin-top:2px}
-    .consent-hint{margin:-2px 0 0}
+    .consent-check{display:flex;align-items:center;gap:10px;min-height:0;padding:14px 16px;line-height:1.45;font-weight:600}
+    .consent-check input{margin:0;flex-shrink:0}
+    .consent-hint{margin:8px 0 0}
     .stay-when{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;padding:6px 4px 4px}
     .stay-when[hidden]{display:none}
     .stay-when .field{gap:6px;align-content:start}

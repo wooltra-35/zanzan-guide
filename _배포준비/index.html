@@ -250,11 +250,11 @@
     @media(max-width:760px){html[dir="rtl"] .reading-copy{padding:12px 0 12px 12px}}
     /* Julianna memorial event banner below the story. */
     .julianna-banner{background:var(--pale);padding:0 0 42px}
-    .jb-card{position:relative;display:flex;align-items:center;gap:18px;padding:15px 20px;border-radius:14px;background:linear-gradient(115deg,#122a44 0%,#0e2160 58%,#0b1f8f 100%);color:#fff;text-decoration:none;border:1px solid rgba(255,215,154,.4);box-shadow:0 8px 22px rgba(16,32,80,.14);transition:transform .2s ease,box-shadow .2s ease;overflow:hidden}
+    .jb-card{position:relative;display:flex;align-items:center;gap:18px;padding:15px 20px;border-radius:14px;background:linear-gradient(115deg,#122a44 0%,#0e2160 58%,#0b1f8f 100%);color:#fff;text-decoration:none;border:1px solid rgba(255,215,154,.4);box-shadow:0 4px 14px rgba(16,32,80,.08);transition:transform .2s ease,box-shadow .2s ease;overflow:hidden}
     .jb-card:before{content:"";position:absolute;right:-40px;top:-80px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,215,154,.22),rgba(255,215,154,0) 68%);pointer-events:none}
-    .jb-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(16,32,80,.22);text-decoration:none}
+    .jb-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(16,32,80,.12);text-decoration:none}
     .jb-card:focus-visible{outline:3px solid var(--blue);outline-offset:4px}
-    .jb-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+    .jb-copy{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
     .jb-eyebrow{display:inline-flex;align-items:center;gap:6px;font:700 11px/1.35 Arial,sans-serif;letter-spacing:.16em;color:#ffd79a}
     .jb-flame{font-size:13px;line-height:1;letter-spacing:0}
     .jb-title{font-family:Georgia,"Noto Serif KR",serif;font-weight:600;font-size:clamp(19px,2vw,24px);line-height:1.32;letter-spacing:-.03em;color:#fff}
@@ -264,6 +264,7 @@
     html[lang="ar"] .jb-title{font-family:"Noto Sans Arabic",Georgia,"Noto Serif KR",serif;letter-spacing:0;line-height:1.5}
     html[lang="ar"] .jb-sub{line-height:1.7}
     @media(max-width:760px){.julianna-banner{padding:0 0 30px}.jb-card{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;padding:13px 15px 14px;border-radius:13px}.jb-eyebrow{font-size:9.5px;letter-spacing:.12em;gap:5px}.jb-flame{font-size:12px}.jb-title{font-size:16.5px;line-height:1.3}.jb-sub{font-size:12px;line-height:1.45}.jb-cta{justify-self:start;min-height:32px;padding:6px 13px;font-size:12.5px}}
+    @media(max-width:640px){.jb-card{gap:10px;padding:15px 16px 16px}.jb-copy{gap:6px}.jb-eyebrow{font-size:10px}.jb-title{font-size:17px;line-height:1.35}.jb-sub{font-size:12.5px;line-height:1.5}.jb-cta{width:100%;justify-self:stretch;justify-content:center;min-height:38px;padding:9px 14px;font-size:13px}}
   </style>
 <!-- Meta Pixel Code -->
 <script>
