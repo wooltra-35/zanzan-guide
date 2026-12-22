@@ -256,8 +256,8 @@
             <div class="floor-caption"><span class="eyebrow">ZAN 1 · FIRST FLOOR</span><h3>잔1 · 1층</h3></div>
           </div>
           <div class="jj-room-top"><span class="jj-gift">1팀 무료</span><span class="entry-room">희망 객실 · 1층 잔1</span></div>
-          <p class="jj-capacity">어머니 외 3명</p>
-          <p class="jj-room-note">어머니를 모시고 함께 오시는 세 분까지, 총 4명이 머무는 1층 객실입니다. 거실과 다이닝, 큰방이 이어지는 독채 공간이에요.</p>
+          <p class="jj-capacity">어머니 포함 4명</p>
+          <p class="jj-room-note">어머니를 모시고 최대 4명까지 함께 머무는 1층 객실입니다. 거실과 다이닝, 큰방이 이어지는 독채 공간이에요.</p>
         </article>
         <article class="floor">
           <div class="floor-visual">
@@ -265,8 +265,8 @@
             <div class="floor-caption"><span class="eyebrow">ZAN 2 · SECOND FLOOR</span><h3>잔2 · 2층</h3></div>
           </div>
           <div class="jj-room-top"><span class="jj-gift">1팀 무료</span><span class="entry-room">희망 객실 · 2층 잔2</span></div>
-          <p class="jj-capacity">어머니 외 2명</p>
-          <p class="jj-room-note">어머니와 함께 오시는 두 분까지, 총 3명이 머무는 2층 객실입니다. 발코니의 자쿠지에서 천천히 쉬어 가세요.</p>
+          <p class="jj-capacity">어머니 포함 2명</p>
+          <p class="jj-room-note">어머니를 모시고 최대 2명까지 함께 머무는 2층 객실입니다. 발코니의 자쿠지에서 천천히 쉬어 가세요.</p>
         </article>
       </div>
       <p class="notice">희망 객실은 참여 글을 남길 때 선택해 주세요. 원하시는 객실이 정해져 있지 않다면 ‘무관’을 골라 주셔도 됩니다.</p>
@@ -313,7 +313,7 @@
             <div class="stay-when" id="f-stay-when" hidden>
               <div class="field">
                 <label for="f-stay-date">체크인(숙박) 날짜 <span class="req">*</span></label>
-                <input id="f-stay-date" type="date" min="2000-01-01" disabled>
+                <input id="f-stay-date" type="date" min="2022-01-01" disabled>
               </div>
               <div class="field">
                 <label for="f-booker">예약자 성함 <span class="req">*</span></label>
@@ -398,7 +398,7 @@
           <div class="stay-when" id="e-stay-when" hidden>
             <div class="field">
               <label for="e-stay-date">체크인(숙박) 날짜 <span class="req">*</span></label>
-              <input id="e-stay-date" type="date" min="2000-01-01" disabled>
+              <input id="e-stay-date" type="date" min="2022-01-01" disabled>
             </div>
             <div class="field">
               <label for="e-booker">예약자 성함 <span class="req">*</span></label>
@@ -590,7 +590,7 @@
     const year = Number(match[1]);
     const month = Number(match[2]);
     const day = Number(match[3]);
-    if (year < 2000) return false;
+    if (value < '2022-01-01') return false;
     const date = new Date(Date.UTC(year, month - 1, day));
     if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return false;
     return value <= kstToday();

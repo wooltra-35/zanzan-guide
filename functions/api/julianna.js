@@ -104,14 +104,16 @@ function kstToday() {
   return new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-// Real calendar date in YYYY-MM-DD form, from 2000 onward.
+// Real calendar date in YYYY-MM-DD form, from 2022-01-01 onward (matches the
+// date input's min).
 function isStayDate(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? ""));
+  const text = String(value ?? "");
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
   if (!match) return false;
+  if (text < "2022-01-01") return false;
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  if (year < 2000) return false;
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
