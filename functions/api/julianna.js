@@ -31,6 +31,18 @@ const CREATE_WINDOW_MS = 60 * 60 * 1000;
 const CREATE_LIMIT = 10;
 const MAX_LIST_KEYS = 1000;
 
+// Personal data retention: the consent text promises destruction within one
+// month after the event (free-stay day, Nov 3) of the entry's cycle. Each KV
+// entry stores its expiresAt and every put() carries the remaining TTL, so an
+// entry is removed automatically and an edit can never extend retention.
+const CYCLE_DEADLINE_MONTH = 10;
+const CYCLE_DEADLINE_DAY = 3;
+const EVENT_MONTH = 11;
+const EVENT_DAY = 3;
+const RETENTION_DAYS_AFTER_EVENT = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MIN_TTL_SECONDS = 60;
+
 // Best-effort, per-isolate throttles (no extra KV writes on failed attempts).
 const failures = new Map();
 const creations = new Map();
@@ -111,6 +123,31 @@ function isPhoneDigits(digits) {
 
 function kstToday() {
   return new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+// Same rule as the page's nextCycleYear(): entries posted after the Oct 3
+// deadline belong to the following year's cycle.
+export function cycleYearFor(date) {
+  const kst = new Date(date.getTime() + KST_OFFSET_MS);
+  const year = kst.getUTCFullYear();
+  const month = kst.getUTCMonth() + 1;
+  const day = kst.getUTCDate();
+  return month > CYCLE_DEADLINE_MONTH || (month === CYCLE_DEADLINE_MONTH && day > CYCLE_DEADLINE_DAY) ? year + 1 : year;
+}
+
+// Latest moment an entry of this cycle may be kept: one month after the
+// Nov 3 stay day (Dec 3 00:00 KST of the same cycle year).
+export function disposalAtForCycle(cycleYear) {
+  const eventStartMs = Date.UTC(cycleYear, EVENT_MONTH - 1, EVENT_DAY) - KST_OFFSET_MS;
+  return eventStartMs + RETENTION_DAYS_AFTER_EVENT * DAY_MS;
+}
+
+function entryExpiresAtMs(entry) {
+  const stored = Date.parse(String(entry?.expiresAt ?? ""));
+  if (Number.isFinite(stored)) return stored;
+  const created = Date.parse(String(entry?.createdAt ?? ""));
+  if (Number.isFinite(created)) return disposalAtForCycle(cycleYearFor(new Date(created)));
+  return disposalAtForCycle(cycleYearFor(new Date()));
 }
 
 // Real calendar date in YYYY-MM-DD form, from 2022-01-01 onward (matches the
@@ -360,12 +397,16 @@ async function listEntries(kv) {
   const values = await Promise.all(
     keys.slice(0, MAX_LIST_KEYS).map((key) => kv.get(key.name, "json").catch(() => null)),
   );
-  return values.filter((entry) => entry && typeof entry === "object" && typeof entry.id === "string");
+  const nowMs = Date.now();
+  return values.filter(
+    (entry) => entry && typeof entry === "object" && typeof entry.id === "string" && entryExpiresAtMs(entry) > nowMs,
+  );
 }
 
 async function loadEntry(kv, id) {
   const entry = await kv.get(PREFIX + id, "json");
   if (!entry || typeof entry !== "object" || entry.id !== id) return null;
+  if (entryExpiresAtMs(entry) <= Date.now()) return null;
   return entry;
 }
 
@@ -431,7 +472,9 @@ export async function onRequestPost(context) {
 
   try {
     const salt = randomHex(16);
-    const now = new Date().toISOString();
+    const nowMs = Date.now();
+    const now = new Date(nowMs).toISOString();
+    const expiresAtMs = disposalAtForCycle(cycleYearFor(new Date(nowMs)));
     const entry = {
       id: crypto.randomUUID(),
       ...checked.value,
@@ -441,8 +484,10 @@ export async function onRequestPost(context) {
       codeHash: await hashCode(checked.value.phone.slice(-4), salt),
       createdAt: now,
       updatedAt: now,
+      expiresAt: new Date(expiresAtMs).toISOString(),
     };
-    await kv.put(PREFIX + entry.id, JSON.stringify(entry));
+    const ttl = Math.floor((expiresAtMs - nowMs) / 1000);
+    await kv.put(PREFIX + entry.id, JSON.stringify(entry), { expirationTtl: Math.max(MIN_TTL_SECONDS, ttl) });
     return json({ ok: true, entry: publicEntry(entry) }, 201);
   } catch (e) {
     return serverError();
@@ -482,10 +527,17 @@ export async function onRequestPut(context) {
       return json({ ok: false, error: "invalid_code", message: "연락처 뒷 4자리가 일치하지 않습니다." }, 403);
     }
     failures.delete(key);
+    const expiresAtMs = entryExpiresAtMs(entry);
+    const ttl = Math.floor((expiresAtMs - Date.now()) / 1000);
+    if (ttl < MIN_TTL_SECONDS) {
+      // Retention period is over: keep it deleted instead of extending it.
+      return json({ ok: false, error: "not_found", message: "글을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다." }, 404);
+    }
     const updated = {
       ...entry,
       ...checked.value,
       updatedAt: new Date().toISOString(),
+      expiresAt: new Date(expiresAtMs).toISOString(),
     };
     if (checked.value.phone) {
       // Phone changed (or re-entered): the edit/delete code becomes its last 4 digits.
@@ -496,7 +548,7 @@ export async function onRequestPut(context) {
       // Blank phone on edit keeps the stored phone and code.
       updated.phone = entry.phone || "";
     }
-    await kv.put(PREFIX + id, JSON.stringify(updated));
+    await kv.put(PREFIX + id, JSON.stringify(updated), { expirationTtl: ttl });
     return json({ ok: true, entry: publicEntry(updated) });
   } catch (e) {
     return serverError();
